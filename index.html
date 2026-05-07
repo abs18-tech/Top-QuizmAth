@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Top Quiz: Discrete Mathematics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Uncut+Sans:wght@300;500;700;900&family=JetBrains+Mono&display=swap');
+        
+        :root {
+            --clancy-red: #e11d48;
+            --trench-yellow: #fde047;
+            --voldsoy-black: #09090b;
+        }
+
+        body {
+            font-family: 'Uncut Sans', sans-serif;
+            background-color: var(--voldsoy-black);
+            color: #f4f4f5;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(225, 29, 72, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(253, 224, 71, 0.03) 0%, transparent 50%);
+        }
+
+        .clancy-panel {
+            background: rgba(18, 18, 22, 0.8);
+            backdrop-filter: blur(20px);
+            border-left: 4px solid var(--clancy-red);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .bandito-progress {
+            background: linear-gradient(90deg, var(--clancy-red), var(--trench-yellow));
+            box-shadow: 0 0 15px rgba(225, 29, 72, 0.4);
+        }
+
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .option-card:hover:not(:disabled) {
+            background: rgba(225, 29, 72, 0.1);
+            border-color: var(--clancy-red);
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .btn-action {
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-action:hover:not(:disabled) {
+            background: white;
+            color: black;
+            transform: translateY(-2px);
+        }
+        .btn-action:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .explanation-overlay {
+            background: rgba(9, 9, 11, 0.95);
+            border: 2px solid var(--clancy-red);
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4 flex flex-col items-center">
+
+    <div class="max-w-4xl w-full">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-end gap-6 mb-8 border-b border-white/5 pb-8">
+            <div class="flex items-center gap-6">
+                <div class="relative">
+                    <div class="w-16 h-16 bg-zinc-900 border-2 border-rose-600 rotate-45 flex items-center justify-center overflow-hidden">
+                        <span class="rotate-[-45deg] text-2xl font-black text-rose-600">Ψ</span>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-5xl font-black italic tracking-tighter">TOP <span class="text-rose-600">QUIZ</span></h1>
+                    <p class="text-[10px] font-bold text-zinc-500 tracking-[0.5em] mt-1 uppercase">Clancy Protocol • Discrete Math</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="toggleLeaderboard()" class="btn-action px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest">Podio</button>
+                <button onclick="resetGame()" class="btn-action px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest">Reiniciar</button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <div id="stats-bar" class="hidden grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-zinc-900/50 p-4 rounded-xl border border-white/5">
+                <p class="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-1">Tiempo</p>
+                <span id="timer" class="text-xl font-bold mono text-yellow-400">60:00</span>
+            </div>
+            <div class="bg-zinc-900/50 p-4 rounded-xl border border-white/5">
+                <p class="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-1">Puntos</p>
+                <span id="score" class="text-xl font-bold mono text-rose-500">0</span>
+            </div>
+            <div class="bg-zinc-900/50 p-4 rounded-xl border border-white/5">
+                <p class="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-1">Correctas / Incorrectas</p>
+                <span class="text-xl font-bold mono"><span id="count-correct" class="text-emerald-500">0</span> / <span id="count-wrong" class="text-rose-500">0</span></span>
+            </div>
+            <div class="bg-zinc-900/50 p-4 rounded-xl border border-white/5">
+                <p class="text-[8px] font-black text-zinc-500 uppercase tracking-widest mb-1">Pistas Disponibles</p>
+                <span id="hints-count" class="text-xl font-bold mono text-blue-400">10</span>
+            </div>
+        </div>
+
+        <!-- Main Frame -->
+        <main id="main-frame" class="clancy-panel rounded-br-[4rem] p-8 md:p-16 relative min-h-[450px] flex flex-col justify-center overflow-hidden">
+            
+            <!-- Pantalla de Inicio -->
+            <div id="start-screen" class="text-center">
+                <h2 class="text-4xl font-black uppercase italic mb-4">¿Estás listo, Bandito?</h2>
+                <p class="text-zinc-400 mb-10 max-w-md mx-auto italic">"100 reactivos para escapar de DEMA. Las pistas te costarán la mitad de los puntos."</p>
+                <button onclick="startGame()" class="bg-rose-600 hover:bg-rose-500 text-white font-black py-6 px-16 rounded-full transition-all shadow-2xl shadow-rose-900/40 uppercase tracking-widest text-sm">Comenzar Misión</button>
+            </div>
+
+            <!-- Quiz UI -->
+            <div id="quiz-ui" class="hidden">
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-3">
+                        <span id="lyric-hint" class="text-[10px] font-medium text-zinc-400 italic">"Stay alive..."</span>
+                        <div class="flex gap-4">
+                            <button id="hint-btn" onclick="useHint()" class="btn-action bg-blue-900/20 border-blue-500/30 text-blue-400 px-3 py-1 rounded text-[9px] font-black uppercase">Usar Pista (-50pts)</button>
+                            <span class="text-[10px] font-black text-zinc-500 uppercase">Nexus <span id="current-idx" class="text-yellow-400">1</span> / 100</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-zinc-900 h-1 rounded-full overflow-hidden">
+                        <div id="progress-fill" class="bandito-progress h-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 mb-6">
+                    <span class="w-8 h-[2px] bg-rose-600"></span>
+                    <span id="q-category" class="text-[10px] font-black text-rose-500 uppercase tracking-widest">Cargando...</span>
+                </div>
+
+                <h2 id="q-text" class="text-xl md:text-2xl font-bold leading-tight mb-10 text-zinc-100 italic">...</h2>
+
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Overlay de Explicación -->
+            <div id="explanation-overlay" class="hidden absolute inset-0 z-40 p-8 flex flex-col items-center justify-center text-center explanation-overlay">
+                <div id="feedback-icon" class="text-5xl mb-4"></div>
+                <h3 id="feedback-title" class="text-2xl font-black uppercase mb-4"></h3>
+                <div id="feedback-text" class="text-zinc-300 mb-8 max-w-lg leading-relaxed text-sm italic"></div>
+                <button onclick="nextQuestion()" class="bg-white text-black font-black py-4 px-12 rounded-full uppercase tracking-widest text-xs hover:bg-yellow-400 transition-colors">Siguiente Protocolo</button>
+            </div>
+
+            <!-- Final Screen -->
+            <div id="result-screen" class="hidden text-center">
+                <div class="text-6xl mb-6">|-/</div>
+                <h2 class="text-4xl font-black text-white mb-2 uppercase italic">Ciclo Terminado</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 mt-8">
+                    <div class="bg-zinc-900 p-4 rounded-xl border border-rose-600/20">
+                        <div id="final-score" class="text-3xl font-black text-rose-500">0</div>
+                        <p class="text-[8px] font-bold text-zinc-500 uppercase">Puntos</p>
+                    </div>
+                    <div class="bg-zinc-900 p-4 rounded-xl border border-emerald-600/20">
+                        <div id="final-correct" class="text-3xl font-black text-emerald-500">0</div>
+                        <p class="text-[8px] font-bold text-zinc-500 uppercase">Correctas</p>
+                    </div>
+                    <div class="bg-zinc-900 p-4 rounded-xl border border-yellow-600/20">
+                        <div id="final-time" class="text-3xl font-black text-yellow-500">00:00</div>
+                        <p class="text-[8px] font-bold text-zinc-500 uppercase">Tiempo</p>
+                    </div>
+                    <div class="bg-zinc-900 p-4 rounded-xl border border-blue-600/20">
+                        <div id="final-hints" class="text-3xl font-black text-blue-500">0</div>
+                        <p class="text-[8px] font-bold text-zinc-500 uppercase">Pistas Usadas</p>
+                    </div>
+                </div>
+                <button onclick="resetGame()" class="bg-rose-600 text-white font-black py-5 px-12 rounded-full uppercase tracking-widest text-xs">Reintentar</button>
+            </div>
+
+            <!-- Leaderboard -->
+            <div id="leaderboard-ui" class="hidden absolute inset-0 bg-zinc-950/98 z-50 p-8 flex flex-col">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black uppercase italic text-yellow-400">Podio de Banditos</h3>
+                    <button onclick="toggleLeaderboard()" class="text-rose-600 font-bold text-xs uppercase tracking-widest">Cerrar</button>
+                </div>
+                <div class="flex-1 overflow-y-auto pr-2" id="leaderboard-list"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const lyrics = ["Welcome back to Trench", "I'm fairly local", "Sahlo Folina", "Overcompensate", "The Crave", "Navigating"];
+        const categories = {
+            "Permutación": "Se usa cuando el orden importa y usamos todos los elementos. La fórmula es n!.",
+            "Combinación": "Se usa cuando el orden NO importa. La fórmula es n! / (k!(n-k)!).",
+            "Probabilidad": "Casos favorables divididos entre casos totales.",
+            "Variación": "El orden importa pero solo tomamos una parte (k) del total (n).",
+            "Circular": "Ordenamientos en círculo donde un lugar es fijo: (n-1)!."
+        };
+        
+        let questions = [];
+        let currentIdx = 0;
+        let points = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let hintsLeft = 10;
+        let usedHintInCurrent = false;
+        let timeLeft = 3600; 
+        let timerId;
+        let isGameActive = false;
+
+        function generateQuestions() {
+            const list = [];
+            const catKeys = Object.keys(categories);
+            for(let i = 1; i <= 100; i++) {
+                const cat = catKeys[i % catKeys.length];
+                let n = 5 + (i % 7); let k = 2 + (i % 3);
+                let q, ans;
+
+                if(cat === "Permutación") { q=`¿De cuántas formas pueden 9 banditos (n=${n}) formarse en línea para escapar?`; ans=fact(n); }
+                else if(cat === "Combinación") { q=`Se deben elegir ${k} obispos de un grupo de ${n} para un ritual. ¿Cuántos grupos hay?`; ans=comb(n,k); }
+                else if(cat === "Probabilidad") { q=`Si hay ${n} puertas y solo una lleva a la libertad, ¿cuál es la probabilidad? (1/${n})`; ans=1/n; }
+                else if(cat === "Variación") { q=`¿Cuántas formas de elegir un líder y un segundo de entre ${n} rebeldes?`; ans=fact(n)/fact(n-2); }
+                else { q=`¿Formas de organizar ${n} antorchas en un círculo sagrado?`; ans=fact(n-1); }
+
+                let opts = [ans, ans + 15, Math.floor(ans * 1.5), Math.max(1, ans - 5)];
+                opts = Array.from(new Set(opts.map(v => Number(v.toFixed(2)))));
+                while(opts.length < 4) opts.push(Math.floor(Math.random() * 100));
+                
+                const shuffledOpts = shuffle([...opts]);
+                list.push({ 
+                    cat, 
+                    text: q, 
+                    options: shuffledOpts, 
+                    correct: shuffledOpts.indexOf(Number(ans.toFixed(2))),
+                    explanation: categories[cat]
+                });
+            }
+            return shuffle(list);
+        }
+
+        const fact = n => (n <= 1) ? 1 : n * fact(n - 1);
+        const comb = (n, k) => Math.round(fact(n) / (fact(k) * fact(n - k)));
+        const shuffle = arr => arr.sort(() => Math.random() - 0.5);
+
+        function startGame() {
+            questions = generateQuestions();
+            currentIdx = 0; points = 0; correctCount = 0; wrongCount = 0; hintsLeft = 10;
+            timeLeft = 3600; isGameActive = true;
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('stats-bar').classList.remove('hidden');
+            document.getElementById('quiz-ui').classList.remove('hidden');
+            
+            updateStats();
+            startTimer();
+            loadQuestion();
+        }
+
+        function resetGame() {
+            clearInterval(timerId);
+            isGameActive = false;
+            document.getElementById('stats-bar').classList.add('hidden');
+            document.getElementById('quiz-ui').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('explanation-overlay').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        function startTimer() {
+            timerId = setInterval(() => {
+                timeLeft--;
+                const m = Math.floor(timeLeft / 60);
+                const s = timeLeft % 60;
+                document.getElementById('timer').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+                if (timeLeft <= 0) finish();
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            usedHintInCurrent = false;
+            document.getElementById('hint-btn').disabled = hintsLeft <= 0;
+            const data = questions[currentIdx];
+            document.getElementById('q-category').innerText = data.cat;
+            document.getElementById('q-text').innerText = data.text;
+            document.getElementById('current-idx').innerText = currentIdx + 1;
+            document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / 100) * 100}%`;
+            document.getElementById('lyric-hint').innerText = `"${lyrics[currentIdx % lyrics.length]}"`;
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            data.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-card p-6 rounded-xl text-left font-bold text-zinc-300 flex justify-between items-center group";
+                btn.innerHTML = `<span>${opt}</span> <span class="text-rose-600 opacity-0 group-hover:opacity-100 font-black">|-/</span>`;
+                btn.onclick = () => checkAnswer(i);
+                grid.appendChild(btn);
+            });
+        }
+
+        function useHint() {
+            if(hintsLeft <= 0 || usedHintInCurrent) return;
+            hintsLeft--;
+            usedHintInCurrent = true;
+            document.getElementById('hints-count').innerText = hintsLeft;
+            document.getElementById('hint-btn').disabled = true;
+
+            const correctIdx = questions[currentIdx].correct;
+            const btns = document.getElementById('options-grid').children;
+            let hidden = 0;
+            for(let i=0; i<btns.length; i++) {
+                if(i !== correctIdx && hidden < 2) {
+                    btns[i].style.opacity = "0.2";
+                    btns[i].disabled = true;
+                    hidden++;
+                }
+            }
+        }
+
+        function checkAnswer(idx) {
+            if(!isGameActive) return;
+            const data = questions[currentIdx];
+            const isCorrect = idx === data.correct;
+            
+            if(isCorrect) {
+                correctCount++;
+                points += usedHintInCurrent ? 50 : 100;
+                showFeedback(true, data.explanation);
+            } else {
+                wrongCount++;
+                showFeedback(false, data.explanation);
+            }
+            updateStats();
+        }
+
+        function showFeedback(correct, text) {
+            const overlay = document.getElementById('explanation-overlay');
+            const title = document.getElementById('feedback-title');
+            const icon = document.getElementById('feedback-icon');
+            const desc = document.getElementById('feedback-text');
+
+            title.innerText = correct ? "PERÍMETRO ESCAPADO" : "CAPTURADO POR DEMA";
+            title.className = `text-2xl font-black uppercase mb-4 ${correct ? 'text-emerald-500' : 'text-rose-600'}`;
+            icon.innerText = correct ? "Ψ" : "⊕";
+            desc.innerText = text;
+            
+            overlay.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            document.getElementById('explanation-overlay').classList.add('hidden');
+            currentIdx++;
+            if(currentIdx < 100) loadQuestion(); else finish();
+        }
+
+        function updateStats() {
+            document.getElementById('score').innerText = points;
+            document.getElementById('count-correct').innerText = correctCount;
+            document.getElementById('count-wrong').innerText = wrongCount;
+            document.getElementById('hints-count').innerText = hintsLeft;
+        }
+
+        function finish() {
+            clearInterval(timerId);
+            isGameActive = false;
+            document.getElementById('quiz-ui').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = points;
+            document.getElementById('final-correct').innerText = correctCount;
+            document.getElementById('final-hints').innerText = 10 - hintsLeft;
+            
+            const used = 3600 - timeLeft;
+            document.getElementById('final-time').innerText = `${Math.floor(used/60)}:${(used%60).toString().padStart(2,'0')}`;
+            
+            saveScore(points, used);
+        }
+
+        function saveScore(s, t) {
+            let lb = JSON.parse(localStorage.getItem('top_leaderboard_v2') || "[]");
+            lb.push({ s, t, d: new Date().toLocaleDateString() });
+            lb.sort((a,b) => b.s - a.s || a.t - b.t);
+            localStorage.setItem('top_leaderboard_v2', JSON.stringify(lb.slice(0, 10)));
+        }
+
+        function toggleLeaderboard() {
+            const ui = document.getElementById('leaderboard-ui');
+            if(ui.classList.contains('hidden')) {
+                const list = JSON.parse(localStorage.getItem('top_leaderboard_v2') || "[]");
+                const cont = document.getElementById('leaderboard-list');
+                cont.innerHTML = list.map((item, i) => `
+                    <div class="flex justify-between py-4 border-b border-white/5 items-center">
+                        <span class="font-black text-rose-600">#${i+1}</span>
+                        <span class="text-xs uppercase font-bold text-zinc-400">Bandito-${Math.floor(Math.random()*1000)}</span>
+                        <span class="text-yellow-400 font-black">${item.s} PTS</span>
+                        <span class="text-[10px] font-mono text-zinc-600">${item.t}s</span>
+                    </div>
+                `).join('') || "<p class='text-center py-10 opacity-30 italic'>Sin registros en el Trench</p>";
+                ui.classList.remove('hidden');
+            } else ui.classList.add('hidden');
+        }
+
+        window.onload = () => {
+            const hs = localStorage.getItem('top_quiz_highscore') || 0;
+            // Solo para inicializar la UI si es necesario
+        };
+    </script>
+</body>
+</html>
